@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบบันทึกความสมัครใจขอรับการแต่งตั้ง</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --navy:#0a1628; --navy2:#102040; --navy3:#1a3560;
+  --gold:#c8a84b; --gold2:#e8c96a; --gold3:#f5e8c0;
+  --sky:#2d7dd2; --sky2:#1a5faa;
+  --bg:#eef1f7; --white:#ffffff;
+  --g100:#eef1f7; --g200:#d8dde8; --g400:#8895aa; --g600:#5a6478;
+  --ok:#1db954; --err:#e53935; --warn:#ff9800;
+  --r:14px; --r2:8px; --tr:.22s cubic-bezier(.4,0,.2,1);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--navy);min-height:100vh;overflow-x:hidden}
+
+/* LOADING */
+.ld-ov{position:fixed;inset:0;background:rgba(10,22,40,.5);display:none;align-items:center;justify-content:center;z-index:900}
+.ld-ov.on{display:flex}
+.spinner{width:52px;height:52px;border:5px solid rgba(200,168,75,.2);border-top-color:var(--gold);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* TOAST */
+.toasts{position:fixed;top:76px;right:16px;z-index:950;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{background:var(--white);border-radius:var(--r2);padding:12px 16px;box-shadow:0 4px 24px rgba(0,0,0,.18);display:flex;align-items:center;gap:10px;min-width:240px;max-width:340px;pointer-events:auto;animation:tin .3s ease,tout .4s ease 3.6s forwards;border-left:4px solid var(--ok)}
+.toast.err{border-left-color:var(--err)}.toast.warn{border-left-color:var(--warn)}
+.toast-msg{font-size:14px;font-weight:500;color:var(--navy)}
+@keyframes tin{from{transform:translateX(120%);opacity:0}to{transform:none;opacity:1}}
+@keyframes tout{to{transform:translateX(120%);opacity:0}}
+
+/* LOGIN SCREEN */
+.login-scr{position:fixed;inset:0;background:linear-gradient(135deg,var(--navy) 0%,#0d2347 50%,#1a3a6e 100%);z-index:800;display:flex;align-items:center;justify-content:center;padding:16px}
+.login-scr.hide{display:none}
+.login-card{background:rgba(255,255,255,.06);border:1px solid rgba(200,168,75,.25);border-radius:22px;padding:44px 36px;width:100%;max-width:400px;animation:fadeup .45s ease}
+.login-logo{width:68px;height:68px;background:var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px;margin:0 auto 18px;box-shadow:0 0 0 8px rgba(200,168,75,.12)}
+.login-h{font-family:'Chakra Petch',sans-serif;font-size:19px;font-weight:700;color:#fff;text-align:center;margin-bottom:3px}
+.login-sub{font-size:13px;color:rgba(255,255,255,.4);text-align:center;margin-bottom:28px}
+.lfield{margin-bottom:14px}
+.lfield label{display:block;font-size:11px;font-weight:600;color:rgba(255,255,255,.5);letter-spacing:.07em;text-transform:uppercase;margin-bottom:6px}
+.linput-w{position:relative}
+.linput-w .fi{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:16px;pointer-events:none}
+.linput{width:100%;padding:12px 40px 12px 40px;background:rgba(255,255,255,.09);border:1.5px solid rgba(255,255,255,.14);border-radius:10px;color:#fff;font-family:'Sarabun',sans-serif;font-size:15px;outline:none;transition:var(--tr)}
+.linput::placeholder{color:rgba(255,255,255,.28)}
+.linput:focus{border-color:var(--gold);background:rgba(255,255,255,.13);box-shadow:0 0 0 4px rgba(200,168,75,.13)}
+.linput.bad{border-color:#ff6b6b;box-shadow:0 0 0 4px rgba(255,107,107,.13)}
+.pw-eye{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:rgba(255,255,255,.38);font-size:18px;padding:4px;transition:var(--tr)}
+.pw-eye:hover{color:rgba(255,255,255,.75)}
+.lerr{background:rgba(255,107,107,.13);border:1px solid rgba(255,107,107,.38);border-radius:8px;padding:9px 13px;font-size:13px;color:#ffb3b3;text-align:center;display:none;margin-bottom:14px}
+.lerr.on{display:block;animation:shake .4s ease}
+@keyframes shake{0%,100%{transform:none}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.btn-login{width:100%;padding:14px;background:linear-gradient(135deg,var(--gold),var(--gold2));color:var(--navy);border:none;border-radius:10px;font-family:'Sarabun',sans-serif;font-size:15px;font-weight:700;cursor:pointer;transition:var(--tr);letter-spacing:.04em;box-shadow:0 4px 18px rgba(200,168,75,.3)}
+.btn-login:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(200,168,75,.45)}
+.btn-login:disabled{opacity:.6;cursor:not-allowed;transform:none}
+.btn-cfg-link{width:100%;margin-top:9px;padding:10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.13);border-radius:10px;color:rgba(255,255,255,.5);font-family:'Sarabun',sans-serif;font-size:13px;cursor:pointer;transition:var(--tr)}
+.btn-cfg-link:hover{background:rgba(255,255,255,.11);color:rgba(255,255,255,.8)}
+.login-foot{text-align:center;margin-top:20px;font-size:11px;color:rgba(255,255,255,.22)}
+.demo-hint{margin-top:14px;padding:11px 14px;background:rgba(200,168,75,.1);border:1px solid rgba(200,168,75,.28);border-radius:9px;font-size:12px;color:rgba(255,255,255,.55);text-align:center;line-height:1.7}
+.demo-hint strong{color:var(--gold2)}
+.demo-hint code{color:var(--gold2);background:rgba(200,168,75,.15);padding:1px 5px;border-radius:4px;font-family:monospace}
+
+/* CONFIG MODAL */
+.cfg-ov{display:none;position:fixed;inset:0;background:rgba(10,22,40,.6);z-index:850;align-items:center;justify-content:center;padding:16px}
+.cfg-ov.on{display:flex}
+.cfg-box{background:var(--white);border-radius:var(--r);padding:28px;max-width:460px;width:100%;box-shadow:0 8px 48px rgba(0,0,0,.28);animation:fadeup .3s ease}
+.cfg-box h2{font-family:'Chakra Petch',sans-serif;font-size:18px;color:var(--navy);margin-bottom:4px}
+.cfg-box p{font-size:13px;color:var(--g600);margin-bottom:18px}
+.cfg-field{margin-bottom:14px}
+.cfg-field label{display:block;font-size:12px;font-weight:600;color:var(--g600);letter-spacing:.04em;margin-bottom:6px}
+.cfg-field input{width:100%;padding:11px 13px;border:2px solid var(--g200);border-radius:var(--r2);font-family:'Sarabun',sans-serif;font-size:14px;outline:none;transition:var(--tr)}
+.cfg-field input:focus{border-color:var(--sky)}
+.cfg-actions{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.btn-cfg{padding:11px 18px;border:none;border-radius:var(--r2);font-family:'Sarabun',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:var(--tr)}
+.btn-cfg.primary{background:var(--navy);color:var(--gold2);flex:1}.btn-cfg.primary:hover{background:var(--navy3)}
+.btn-cfg.test{background:var(--sky);color:#fff}.btn-cfg.test:hover{background:var(--sky2)}
+.btn-cfg.cancel{background:var(--white);color:var(--g600);border:2px solid var(--g200)}.btn-cfg.cancel:hover{border-color:var(--err);color:var(--err)}
+@keyframes fadeup{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* HEADER */
+.hdr{background:linear-gradient(135deg,var(--navy) 0%,var(--navy3) 60%,#1e4a8c 100%);color:#fff;position:sticky;top:0;z-index:100;box-shadow:0 4px 28px rgba(10,22,40,.35)}
+.hdr-in{max-width:1100px;margin:auto;padding:14px 20px;display:flex;align-items:center;gap:14px}
+.hdr-em{width:50px;height:50px;background:var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;box-shadow:0 0 0 4px rgba(200,168,75,.22)}
+.hdr-txt{flex:1}
+.hdr-txt h1{font-family:'Chakra Petch',sans-serif;font-size:clamp(14px,3vw,19px);font-weight:700;line-height:1.2}
+.hdr-txt p{font-size:11px;opacity:.55;margin-top:2px}
+.hdr-clock{text-align:right;flex-shrink:0}
+#clk{font-family:'Chakra Petch',sans-serif;font-size:19px;font-weight:600;color:var(--gold2);display:block;letter-spacing:.04em}
+#clkdate{font-size:10px;opacity:.55;display:block;margin-top:1px}
+.user-bdg{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.09);border:1px solid rgba(200,168,75,.28);border-radius:50px;padding:5px 12px 5px 5px;flex-shrink:0}
+.u-av{width:30px;height:30px;background:var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--navy);flex-shrink:0}
+.u-name{font-size:12px;font-weight:600;color:var(--gold2)}
+.u-uname{font-size:10px;color:rgba(255,255,255,.4)}
+.btn-out{padding:5px 11px;background:rgba(229,57,53,.18);border:1px solid rgba(229,57,53,.38);color:#ff8a80;border-radius:50px;font-family:'Sarabun',sans-serif;font-size:12px;font-weight:600;cursor:pointer;transition:var(--tr);flex-shrink:0}
+.btn-out:hover{background:rgba(229,57,53,.38);color:#fff}
+.gold-bar{height:3px;background:linear-gradient(90deg,var(--gold),var(--gold2),transparent)}
+
+/* NAV */
+.nav{max-width:1100px;margin:20px auto 0;padding:0 14px;display:flex;gap:8px;flex-wrap:wrap}
+.tab{padding:9px 20px;border:none;border-radius:50px;background:var(--white);color:var(--g600);font-family:'Sarabun',sans-serif;font-size:14px;font-weight:500;cursor:pointer;transition:var(--tr);box-shadow:0 2px 8px rgba(0,0,0,.08);display:flex;align-items:center;gap:6px}
+.tab:hover{background:var(--navy3);color:#fff}
+.tab.on{background:var(--navy);color:var(--gold2);font-weight:600;box-shadow:0 4px 18px rgba(10,22,40,.2)}
+
+/* MAIN */
+.main{max-width:1100px;margin:18px auto 60px;padding:0 14px}
+.panel{display:none}
+.panel.on{display:block;animation:fadeup .32s ease}
+
+/* CARD */
+.card{background:var(--white);border-radius:var(--r);box-shadow:0 2px 8px rgba(0,0,0,.07);padding:24px;margin-bottom:18px}
+.card-h{font-family:'Chakra Petch',sans-serif;font-size:15px;font-weight:600;display:flex;align-items:center;gap:9px;margin-bottom:18px;padding-bottom:12px;border-bottom:2px solid var(--g100)}
+.card-h .ic{width:34px;height:34px;background:var(--gold3);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+
+/* SEARCH */
+.srch-w{position:relative}
+.srch-row{display:flex;gap:9px;align-items:center}
+.srch-inp{flex:1;padding:12px 16px 12px 42px;border:2px solid var(--g200);border-radius:50px;font-family:'Sarabun',sans-serif;font-size:14px;outline:none;transition:var(--tr);background:var(--g100) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17' viewBox='0 0 24 24' fill='none' stroke='%238895aa' stroke-width='2.5'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E") no-repeat 13px center}
+.srch-inp:focus{border-color:var(--sky);background-color:var(--white);box-shadow:0 0 0 4px rgba(45,125,210,.1)}
+.srch-btn{padding:12px 22px;background:var(--navy);color:var(--gold2);border:none;border-radius:50px;font-family:'Sarabun',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:var(--tr);white-space:nowrap}
+.srch-btn:hover{background:var(--navy3)}
+.srch-dd{position:absolute;top:calc(100% + 7px);left:0;right:0;background:var(--white);border-radius:var(--r);box-shadow:0 8px 40px rgba(0,0,0,.16);z-index:50;max-height:320px;overflow-y:auto;display:none;border:1px solid var(--g200)}
+.srch-dd.on{display:block;animation:fadeup .2s ease}
+.dd-item{padding:13px 16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:var(--tr);border-bottom:1px solid var(--g100)}
+.dd-item:last-child{border-bottom:none}
+.dd-item:hover{background:var(--g100)}
+.dd-av{width:38px;height:38px;background:var(--navy);border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--gold2);font-weight:700;font-size:15px;flex-shrink:0}
+.dd-name{font-weight:600;font-size:14px}
+.dd-sub{font-size:12px;color:var(--g400);margin-top:2px}
+.dd-id{font-size:11px;padding:3px 9px;background:var(--gold3);color:var(--navy3);border-radius:50px;font-weight:600;white-space:nowrap}
+.dd-empty{padding:20px;text-align:center;color:var(--g400);font-size:14px}
+
+/* SELECTED PERSON */
+.sel-person{display:none;background:linear-gradient(135deg,var(--navy),var(--navy3));color:#fff;border-radius:var(--r);padding:18px 22px;margin-top:12px;align-items:center;gap:14px}
+.sel-person.on{display:flex;animation:fadeup .28s ease}
+.sel-av{width:52px;height:52px;background:var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:var(--navy);flex-shrink:0;border:3px solid rgba(200,168,75,.38)}
+.sel-name{font-size:17px;font-weight:700}
+.sel-det{font-size:12px;opacity:.65;margin-top:3px}
+.sel-clr{background:rgba(255,255,255,.14);border:none;color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;transition:var(--tr);flex-shrink:0;margin-left:auto}
+.sel-clr:hover{background:rgba(229,57,53,.45)}
+
+/* FORM */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:600px){.form-grid{grid-template-columns:1fr}}
+.fg{display:flex;flex-direction:column;gap:5px}
+.fg.full{grid-column:1/-1}
+.fg label{font-size:12px;font-weight:600;color:var(--g600);letter-spacing:.04em}
+.fg label .req{color:var(--err);margin-left:2px}
+.fg input,.fg textarea,.fg select{padding:11px 14px;border:2px solid var(--g200);border-radius:var(--r2);font-family:'Sarabun',sans-serif;font-size:14px;outline:none;transition:var(--tr);color:var(--navy);background:var(--g100)}
+.fg input:focus,.fg textarea:focus{border-color:var(--sky);background:var(--white);box-shadow:0 0 0 4px rgba(45,125,210,.09)}
+.fg input[readonly]{background:var(--g100);color:var(--g600);cursor:default}
+.fg textarea{resize:vertical;min-height:76px}
+
+/* RECORDER DISPLAY */
+.rec-display{display:flex;align-items:center;gap:11px;padding:11px 14px;background:linear-gradient(135deg,var(--navy),var(--navy3));border-radius:var(--r2);border:2px solid var(--navy3)}
+.rec-av{width:32px;height:32px;background:var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--navy);flex-shrink:0}
+.rec-name{font-size:13px;font-weight:600;color:#fff}
+.rec-sub{font-size:11px;color:rgba(255,255,255,.48);margin-top:1px}
+
+/* BUTTONS */
+.submit-row{margin-top:20px;display:flex;gap:10px;flex-wrap:wrap}
+.btn-submit{flex:1;min-width:180px;padding:15px 28px;background:linear-gradient(135deg,var(--navy),var(--navy3));color:var(--gold2);border:none;border-radius:50px;font-family:'Sarabun',sans-serif;font-size:15px;font-weight:700;cursor:pointer;transition:var(--tr);box-shadow:0 4px 18px rgba(10,22,40,.22);display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-submit:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(10,22,40,.32)}
+.btn-submit:disabled{opacity:.6;cursor:not-allowed;transform:none}
+.btn-reset{padding:15px 22px;background:var(--white);color:var(--g600);border:2px solid var(--g200);border-radius:50px;font-family:'Sarabun',sans-serif;font-size:14px;font-weight:500;cursor:pointer;transition:var(--tr)}
+.btn-reset:hover{border-color:var(--err);color:var(--err)}
+
+/* RECORDS TABLE */
+.tbl-ctrl{display:flex;gap:9px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+.tbl-srch{flex:1;min-width:160px;padding:9px 14px 9px 36px;border:2px solid var(--g200);border-radius:50px;font-family:'Sarabun',sans-serif;font-size:14px;outline:none;background:var(--g100) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238895aa' stroke-width='2.5'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E") no-repeat 11px center;transition:var(--tr)}
+.tbl-srch:focus{border-color:var(--sky);background-color:var(--white)}
+.btn-reload{padding:9px 16px;background:var(--sky);color:#fff;border:none;border-radius:50px;font-family:'Sarabun',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:var(--tr);display:flex;align-items:center;gap:5px}
+.btn-reload:hover{background:var(--sky2)}
+.pos-tags{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}
+.ptag{padding:4px 13px;border-radius:50px;border:2px solid var(--g200);background:var(--white);font-size:12px;font-weight:600;cursor:pointer;transition:var(--tr);color:var(--g600)}
+.ptag.on{border-color:var(--navy);background:var(--navy);color:var(--gold2)}
+.tbl-wrap{overflow-x:auto;border-radius:var(--r2)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead tr{background:var(--navy);color:var(--gold2)}
+thead th{padding:12px 13px;text-align:left;font-weight:600;letter-spacing:.04em;white-space:nowrap}
+tbody tr{border-bottom:1px solid var(--g100);transition:var(--tr)}
+tbody tr:hover{background:#f0f4ff}
+tbody td{padding:11px 13px;vertical-align:middle}
+.empty{text-align:center;padding:44px 20px;color:var(--g400)}
+.empty .ei{font-size:44px;margin-bottom:10px;opacity:.45}
+
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:18px}
+.stat{background:var(--white);border-radius:var(--r);padding:18px;box-shadow:0 2px 8px rgba(0,0,0,.07);display:flex;align-items:center;gap:12px}
+.stat-ic{width:46px;height:46px;border-radius:var(--r2);display:flex;align-items:center;justify-content:center;font-size:21px}
+.ic-b{background:#dbeafe}.ic-g{background:var(--gold3)}.ic-ok{background:#dcfce7}.ic-r{background:#fee2e2}
+.stat-n{font-family:'Chakra Petch',sans-serif;font-size:26px;font-weight:700;line-height:1}
+.stat-l{font-size:12px;color:var(--g400);margin-top:3px}
+.bar-row{margin-bottom:14px}
+.bar-label{display:flex;justify-content:space-between;margin-bottom:5px;font-size:13px}
+.bar-label span:first-child{font-weight:600;color:var(--navy)}
+.bar-label span:last-child{font-weight:700;color:var(--sky)}
+.bar-track{background:var(--g100);border-radius:50px;height:9px;overflow:hidden}
+.bar-fill{background:linear-gradient(90deg,var(--sky),var(--navy3));height:100%;border-radius:50px;transition:width .5s}
+
+/* FOOTER */
+footer{text-align:center;padding:22px;color:var(--g400);font-size:12px;border-top:1px solid var(--g200);margin-top:36px}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div class="ld-ov" id="ldOv"><div class="spinner"></div></div>
+
+<!-- TOASTS -->
+<div class="toasts" id="toasts"></div>
+
+<!-- LOGIN SCREEN -->
+<div class="login-scr" id="loginScr">
+  <div class="login-card">
+    <div class="login-logo">🏛️</div>
+    <div class="login-h">ระบบบันทึกความสมัครใจ</div>
+    <div class="login-sub" id="loginSub">กรุณาเข้าสู่ระบบเพื่อดำเนินการ</div>
+    <div class="lerr" id="lerr"></div>
+    <div class="lfield">
+      <label>ชื่อผู้ใช้งาน</label>
+      <div class="linput-w">
+        <span class="fi">👤</span>
+        <input class="linput" id="lusr" type="text" placeholder="กรอก Username" autocomplete="username"
+               onkeydown="if(event.key==='Enter')document.getElementById('lpwd').focus()">
+      </div>
+    </div>
+    <div class="lfield">
+      <label>รหัสผ่าน</label>
+      <div class="linput-w">
+        <span class="fi">🔑</span>
+        <input class="linput" id="lpwd" type="password" placeholder="กรอก Password" autocomplete="current-password"
+               onkeydown="if(event.key==='Enter')doLogin()">
+        <button class="pw-eye" id="pwEye" type="button" onclick="togglePw()">👁️</button>
+      </div>
+    </div>
+    <button class="btn-login" id="btnLogin" onclick="doLogin()">🔐 เข้าสู่ระบบ</button>
+    <button class="btn-cfg-link" onclick="openCfg()">⚙️ ตั้งค่าการเชื่อมต่อ (Google Sheets URL)</button>
+    <div class="login-foot">ระบบบันทึกความสมัครใจขอรับการแต่งตั้ง · ข้อมูลถูกจัดเก็บอย่างปลอดภัย</div>
+    <div class="demo-hint" id="demoHint" style="display:none">
+      🧪 <strong>Demo Mode</strong> — ยังไม่ได้ตั้งค่า URL<br>
+      Username: <code>admin</code> &nbsp; Password: <code>1234</code>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIG MODAL -->
+<div class="cfg-ov" id="cfgOv">
+  <div class="cfg-box">
+    <h2>⚙️ ตั้งค่าการเชื่อมต่อ</h2>
+    <p>กรอก URL ของ Google Apps Script Web App ที่ Deploy แล้ว</p>
+    <div class="cfg-field">
+      <label>Google Apps Script Web App URL</label>
+      <input id="cfgUrl" type="text" placeholder="https://script.google.com/macros/s/xxxxx/exec">
+    </div>
+    <div class="cfg-field">
+      <label>ชื่อองค์กร / หน่วยงาน</label>
+      <input id="cfgOrg" type="text" placeholder="เช่น กองการเจ้าหน้าที่">
+    </div>
+    <div class="cfg-actions">
+      <button class="btn-cfg primary" onclick="saveCfg()">💾 บันทึก</button>
+      <button class="btn-cfg test"    onclick="testConn()">🔗 ทดสอบการเชื่อมต่อ</button>
+      <button class="btn-cfg cancel"  onclick="closeCfg()">ยกเลิก</button>
+    </div>
+  </div>
+</div>
+
+<!-- HEADER -->
+<header class="hdr">
+  <div class="hdr-in">
+    <div class="hdr-em">🏛️</div>
+    <div class="hdr-txt">
+      <h1>ระบบบันทึกความสมัครใจขอรับการแต่งตั้ง</h1>
+      <p id="orgSub">กรุณาตั้งค่าการเชื่อมต่อก่อนใช้งาน</p>
+    </div>
+    <div class="hdr-clock">
+      <span id="clk">00:00:00</span>
+      <span id="clkdate"></span>
+    </div>
+    <div class="user-bdg" id="uBdg" style="display:none">
+      <div class="u-av" id="uAv">?</div>
+      <div><div class="u-name" id="uName">-</div><div class="u-uname" id="uUname">-</div></div>
+    </div>
+    <button class="btn-out" id="btnOut" onclick="doLogout()" style="display:none">⏻ ออก</button>
+  </div>
+  <div class="gold-bar"></div>
+</header>
+
+<!-- NAV -->
+<nav class="nav">
+  <button class="tab on" id="tab-reg" onclick="goTab('reg')">📝 บันทึกความสมัครใจ</button>
+  <button class="tab"    id="tab-rec" onclick="goTab('rec')">📋 รายการที่บันทึกแล้ว</button>
+  <button class="tab"    id="tab-dash" onclick="goTab('dash')">📊 ภาพรวม</button>
+  <button class="tab"    onclick="openCfg()" style="margin-left:auto">⚙️ ตั้งค่า</button>
+</nav>
+
+<!-- PRELOAD BAR -->
+<div id="preloadBar" style="display:none;align-items:center;gap:10px;background:#e6f1fb;border-bottom:1px solid #b5d4f4;padding:8px 20px;font-size:13px;color:#185fa5">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#185fa5" stroke-width="2.5" style="animation:spin .7s linear infinite;flex-shrink:0"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+  <span class="pb-text">กำลังโหลดรายชื่อบุคลากร...</span>
+</div>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- TAB: บันทึกความสมัครใจ -->
+  <div class="panel on" id="p-reg">
+    <div class="card">
+      <div class="card-h"><div class="ic">🔍</div>ค้นหาผู้สมัครจากฐานข้อมูล</div>
+      <div class="srch-w" id="srchW">
+        <div class="srch-row">
+          <input class="srch-inp" id="srchInp" type="text" placeholder="พิมพ์ชื่อ-สกุล หรือรหัสบุคลากร..." autocomplete="off" oninput="onSrch(this.value)">
+          <button class="srch-btn" onclick="trigSrch()">ค้นหา</button>
+        </div>
+        <div class="srch-dd" id="srchDd"></div>
+      </div>
+      <div class="sel-person" id="selPerson">
+        <div class="sel-av" id="selAv">?</div>
+        <div style="flex:1"><div class="sel-name" id="selName">-</div><div class="sel-det" id="selDet">-</div></div>
+        <button class="sel-clr" onclick="clearSel()" title="ล้าง">✕</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><div class="ic">📄</div>แบบฟอร์มบันทึกความสมัครใจ</div>
+      <div class="form-grid">
+        <div class="fg"><label>รหัสบุคลากร</label><input id="fId" type="text" readonly placeholder="(เลือกจากการค้นหา)"></div>
+        <div class="fg"><label>ชื่อ-สกุล <span class="req">*</span></label><input id="fName" type="text" readonly placeholder="(เลือกจากการค้นหา)"></div>
+        <div class="fg"><label>ตำแหน่งปัจจุบัน</label><input id="fPos" type="text" readonly placeholder="(เลือกจากการค้นหา)"></div>
+        <div class="fg"><label>สังกัด / หน่วยงาน</label><input id="fDept" type="text" readonly placeholder="(เลือกจากการค้นหา)"></div>
+        <div class="fg full"><label>ตำแหน่งที่ขอรับการแต่งตั้ง <span class="req">*</span></label><input id="fTarget" type="text" placeholder="ระบุตำแหน่งที่ขอรับการแต่งตั้ง"></div>
+        <div class="fg full"><label>ชื่อผู้สนับสนุน</label><input id="fSup" type="text" placeholder="ระบุชื่อ-สกุล ผู้สนับสนุน (ถ้ามี)"></div>
+        <div class="fg full"><label>หมายเหตุ / เหตุผลประกอบ</label><textarea id="fNote" placeholder="ระบุหมายเหตุหรือเหตุผลเพิ่มเติม (ถ้ามี)"></textarea></div>
+        <div class="fg"><label>วันที่บันทึก</label><input id="fDate" type="text" readonly></div>
+        <div class="fg"><label>เวลาที่บันทึก</label><input id="fTime" type="text" readonly></div>
+        <div class="fg full">
+          <label>ผู้บันทึกข้อมูล</label>
+          <div class="rec-display">
+            <div class="rec-av" id="recAv">?</div>
+            <div><div class="rec-name" id="recName">กรุณาเข้าสู่ระบบก่อน</div><div class="rec-sub" id="recSub">-</div></div>
+          </div>
+          <input type="hidden" id="fRec">
+        </div>
+      </div>
+      <div class="submit-row">
+        <button class="btn-submit" id="btnSave" onclick="doSave()">💾 บันทึกความสมัครใจ</button>
+        <button class="btn-reset" onclick="resetForm()">🗑️ ล้างข้อมูล</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: รายการที่บันทึกแล้ว -->
+  <div class="panel" id="p-rec">
+    <div class="card">
+      <div class="card-h"><div class="ic">📋</div>รายการที่บันทึกแล้ว</div>
+      <div class="tbl-ctrl">
+        <input class="tbl-srch" id="tblSrch" type="text" placeholder="ค้นหา..." oninput="filterRec(this.value)">
+        <button class="btn-reload" onclick="loadRecs()">🔄 รีเฟรช</button>
+      </div>
+      <div class="pos-tags" id="posTags"><span class="ptag on" onclick="filterPos(this,'')">ทั้งหมด</span></div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>#</th><th>วันที่&nbsp;/&nbsp;เวลา</th><th>รหัส</th>
+            <th>ชื่อ-สกุล</th><th>ตำแหน่งปัจจุบัน</th>
+            <th>ตำแหน่งที่สมัคร</th><th>ผู้สนับสนุน</th>
+            <th>ผู้บันทึก</th><th>หมายเหตุ</th>
+          </tr></thead>
+          <tbody id="tblBody">
+            <tr><td colspan="9"><div class="empty"><div class="ei">📂</div><p>กด รีเฟรช เพื่อโหลดข้อมูล</p></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: ภาพรวม -->
+  <div class="panel" id="p-dash">
+    <div class="stats-grid">
+      <div class="stat"><div class="stat-ic ic-b">📝</div><div><div class="stat-n" id="stTotal">-</div><div class="stat-l">บันทึกทั้งหมด</div></div></div>
+      <div class="stat"><div class="stat-ic ic-g">🏛️</div><div><div class="stat-n" id="stPos">-</div><div class="stat-l">ตำแหน่งที่มีผู้สมัคร</div></div></div>
+      <div class="stat"><div class="stat-ic ic-ok">✅</div><div><div class="stat-n" id="stToday">-</div><div class="stat-l">บันทึกวันนี้</div></div></div>
+      <div class="stat"><div class="stat-ic ic-r">👥</div><div><div class="stat-n" id="stPers">-</div><div class="stat-l">บุคลากรในฐานข้อมูล</div></div></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><div class="ic">📊</div>สรุปตามตำแหน่งที่สมัคร</div>
+      <div id="posChart"><div class="empty"><div class="ei">📊</div><p>กดแท็บ ภาพรวม เพื่อโหลดข้อมูล</p></div></div>
+    </div>
+  </div>
+
+</main>
+<footer>ระบบบันทึกความสมัครใจขอรับการแต่งตั้ง &nbsp;·&nbsp; ข้อมูลจัดเก็บใน Google Sheets</footer>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────
+var API  = localStorage.getItem('apiUrl')  || '';
+var ORG  = localStorage.getItem('orgName') || '';
+var USER = null;        // { username, displayName, role }
+var RECS = [];          // all records cache
+var POS_FILTER = '';    // position filter
+
+// ─── INIT ────────────────────────────────────────────────────
+(function init() {
+  if (ORG) { document.getElementById('orgSub').textContent = ORG; document.getElementById('loginSub').textContent = ORG; }
+  if (!API) document.getElementById('demoHint').style.display = 'block';
+  startClock();
+  restoreSession();
+})();
+
+// ─── CLOCK ───────────────────────────────────────────────────
+function startClock() {
+  function tick() {
+    var now = new Date();
+    document.getElementById('clk').textContent     = now.toLocaleTimeString('th-TH');
+    document.getElementById('clkdate').textContent = now.toLocaleDateString('th-TH',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+    document.getElementById('fDate').value = now.toLocaleDateString('th-TH');
+    document.getElementById('fTime').value = now.toLocaleTimeString('th-TH');
+  }
+  tick(); setInterval(tick, 1000);
+}
+
+// ─── CONFIG ──────────────────────────────────────────────────
+function openCfg() {
+  document.getElementById('cfgUrl').value = API;
+  document.getElementById('cfgOrg').value = ORG;
+  document.getElementById('cfgOv').classList.add('on');
+}
+function closeCfg() { document.getElementById('cfgOv').classList.remove('on'); }
+function saveCfg() {
+  API = document.getElementById('cfgUrl').value.trim();
+  ORG = document.getElementById('cfgOrg').value.trim();
+  localStorage.setItem('apiUrl', API);
+  localStorage.setItem('orgName', ORG);
+  if (ORG) { document.getElementById('orgSub').textContent = ORG; document.getElementById('loginSub').textContent = ORG; }
+  if (API)  document.getElementById('demoHint').style.display = 'none';
+  else      document.getElementById('demoHint').style.display = 'block';
+  closeCfg();
+  toast('✅ บันทึกการตั้งค่าเรียบร้อย');
+}
+async function testConn() {
+  var url = document.getElementById('cfgUrl').value.trim();
+  if (!url) { toast('⚠️ กรุณากรอก URL ก่อน', 'warn'); return; }
+  loading(true);
+  try {
+    var u = new URL(url); u.searchParams.set('action','ping');
+    var r = await fetch(u.toString());
+    var d = await r.json();
+    if (d.status === 'ok') toast('✅ เชื่อมต่อสำเร็จ! Apps Script ตอบสนองปกติ');
+    else toast('❌ Apps Script ตอบกลับ error: ' + d.message, 'err');
+  } catch(e) { toast('❌ เชื่อมต่อไม่ได้: ' + e.message, 'err'); }
+  finally { loading(false); }
+}
+
+// ─── SESSION ─────────────────────────────────────────────────
+function restoreSession() {
+  try {
+    var s = sessionStorage.getItem('user');
+    if (s) { applyUser(JSON.parse(s)); preloadPersons(); return; }
+  } catch(e) {}
+  showLogin();
+}
+function showLogin() { document.getElementById('loginScr').classList.remove('hide'); setTimeout(function(){ document.getElementById('lusr').focus(); }, 300); }
+function applyUser(u) {
+  USER = u;
+  document.getElementById('loginScr').classList.add('hide');
+  var ini = (u.displayName || u.username || '?').charAt(0).toUpperCase();
+  // header
+  document.getElementById('uBdg').style.display = 'flex';
+  document.getElementById('btnOut').style.display = 'inline-flex';
+  document.getElementById('uAv').textContent = ini;
+  document.getElementById('uName').textContent = u.displayName || u.username;
+  document.getElementById('uUname').textContent = '@' + u.username;
+  // recorder widget
+  document.getElementById('recAv').textContent = ini;
+  document.getElementById('recName').textContent = u.displayName || u.username;
+  document.getElementById('recSub').textContent = 'Username: ' + u.username + (u.role ? ' · ' + u.role : '');
+  document.getElementById('fRec').value = u.displayName || u.username;
+}
+async function doLogin() {
+  var usr  = document.getElementById('lusr').value.trim();
+  var pwd  = document.getElementById('lpwd').value;
+  var errEl = document.getElementById('lerr');
+  errEl.classList.remove('on');
+  document.getElementById('lusr').classList.remove('bad');
+  document.getElementById('lpwd').classList.remove('bad');
+  if (!usr || !pwd) { showErr('⚠️ กรุณากรอก Username และ Password'); return; }
+  var btn = document.getElementById('btnLogin');
+  btn.disabled = true; btn.textContent = '⏳ กำลังตรวจสอบ...';
+  var res = await apiGet({ action:'login', username:usr, password:pwd });
+  btn.disabled = false; btn.textContent = '🔐 เข้าสู่ระบบ';
+  if (!res) return;
+  if (res.status === 'ok') {
+    var u = { username:usr, displayName:res.displayName||usr, role:res.role||'' };
+    sessionStorage.setItem('user', JSON.stringify(u));
+    applyUser(u);
+    toast('✅ ยินดีต้อนรับ ' + u.displayName);
+    preloadPersons();  // โหลดรายชื่อทั้งหมดทันทีหลัง login
+  } else {
+    showErr('❌ ' + (res.message || 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง'));
+    document.getElementById('lusr').classList.add('bad');
+    document.getElementById('lpwd').classList.add('bad');
+    document.getElementById('lpwd').value = '';
+    document.getElementById('lusr').focus();
+  }
+}
+function showErr(msg) {
+  var e = document.getElementById('lerr');
+  e.textContent = msg; e.classList.add('on');
+}
+function doLogout() {
+  if (!confirm('ต้องการออกจากระบบใช่หรือไม่?')) return;
+  sessionStorage.removeItem('user'); USER = null;
+  document.getElementById('uBdg').style.display = 'none';
+  document.getElementById('btnOut').style.display = 'none';
+  document.getElementById('lusr').value = ''; document.getElementById('lpwd').value = '';
+  document.getElementById('lerr').classList.remove('on');
+  resetForm(); showLogin();
+}
+function togglePw() {
+  var i = document.getElementById('lpwd'), b = document.getElementById('pwEye');
+  i.type = i.type === 'password' ? 'text' : 'password';
+  b.textContent = i.type === 'password' ? '👁️' : '🙈';
+}
+
+// ─── TAB ─────────────────────────────────────────────────────
+function goTab(name) {
+  ['reg','rec','dash'].forEach(function(t){
+    document.getElementById('p-'+t).classList.toggle('on', t===name);
+    document.getElementById('tab-'+t).classList.toggle('on', t===name);
+  });
+  if (name==='rec')  loadRecs();
+  if (name==='dash') loadDash();
+}
+
+// ─── API ─────────────────────────────────────────────────────
+async function apiGet(params) {
+  if (!API) return demoGet(params);
+  loading(true);
+  try {
+    var url = new URL(API);
+    Object.entries(params).forEach(function(kv){ url.searchParams.set(kv[0], kv[1]); });
+    var r = await fetch(url.toString());
+    return await r.json();
+  } catch(e) { toast('❌ เชื่อมต่อไม่ได้: ' + e.message, 'err'); return null; }
+  finally { loading(false); }
+}
+async function apiPost(body) {
+  if (!API) return demoPost(body);
+  loading(true);
+  try {
+    // Content-Type: text/plain หลีก CORS preflight
+    var r = await fetch(API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(body) });
+    return await r.json();
+  } catch(e) { toast('❌ เกิดข้อผิดพลาด: ' + e.message, 'err'); return null; }
+  finally { loading(false); }
+}
+
+// ─── DEMO MODE ───────────────────────────────────────────────
+var _dp = [
+  {id:'100001',name:'นางสาวสมหมาย ใจดี',currentPos:'นักวิเคราะห์นโยบายและแผน ชำนาญการ',dept:'กองยุทธศาสตร์'},
+  {id:'100002',name:'นายวิชัย สุขสบาย',currentPos:'นักทรัพยากรบุคคล ชำนาญการ',dept:'กองการเจ้าหน้าที่'},
+  {id:'100003',name:'นางสาวประภา รักชาติ',currentPos:'นิติกร ชำนาญการ',dept:'กองนิติการ'},
+  {id:'100004',name:'นายสมศักดิ์ มีสุข',currentPos:'เจ้าพนักงานธุรการ ชำนาญงาน',dept:'สำนักงานเลขานุการกรม'},
+  {id:'100005',name:'นางวันเพ็ญ ทองดี',currentPos:'นักวิชาการศึกษา ชำนาญการ',dept:'กองส่งเสริมการศึกษา'}
+];
+var _du = [{username:'admin',password:'1234',displayName:'ผู้ดูแลระบบ',role:'Administrator'},{username:'user01',password:'1234',displayName:'เจ้าหน้าที่ 01',role:'เจ้าหน้าที่บันทึกข้อมูล'}];
+var _dr = [];
+async function demoGet(p) {
+  if (p.action==='ping') return {status:'ok'};
+  if (p.action==='login') { var u=_du.find(function(x){return x.username===p.username&&x.password===p.password;}); return u?{status:'ok',displayName:u.displayName,role:u.role}:{status:'error',message:'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง'}; }
+  if (p.action==='preload') return {status:'ok',persons:_dp,total:_dp.length};
+  if (p.action==='search') { var q=(p.q||'').toLowerCase(); return {results:_dp.filter(function(x){return x.name.toLowerCase().includes(q)||x.id.includes(q);})}; }
+  if (p.action==='list') return {records:_dr.slice().reverse(),totalPersons:_dp.length};
+  return {status:'ok'};
+}
+async function demoPost(b) { if(b.action==='save'){_dr.push(b);return {status:'ok'};}return {status:'ok'}; }
+
+// ─── SEARCH ──────────────────────────────────────────────────
+var _st; var _selP = null;
+var _allPersons = null;   // local cache — โหลดครั้งเดียวหลัง login
+
+// โหลดรายชื่อทั้งหมดจาก API แล้วเก็บใน memory
+async function preloadPersons() {
+  if (_allPersons !== null) return;   // โหลดแล้ว
+  var bar = document.getElementById('preloadBar');
+  if (bar) bar.style.display = 'flex';
+  try {
+    var res = await apiGet({ action: 'preload' });
+    if (res && res.persons) {
+      _allPersons = res.persons;
+      if (bar) {
+        bar.querySelector('.pb-text').textContent = '✅ โหลดรายชื่อ ' + _allPersons.length + ' คน เรียบร้อย';
+        setTimeout(function(){ bar.style.display='none'; }, 2000);
+      }
+    }
+  } catch(e) {
+    _allPersons = [];
+    if (bar) bar.style.display = 'none';
+  }
+}
+
+function onSrch(v) {
+  clearTimeout(_st);
+  if (v.length < 2) { closeDd(); return; }
+  if (_allPersons !== null) {
+    // ค้นหาใน local cache — ทันที ไม่ต้องเรียก API
+    var q = v.toLowerCase();
+    var results = _allPersons.filter(function(p) {
+      return p.id.toLowerCase().includes(q) ||
+             p.name.toLowerCase().includes(q) ||
+             p.currentPos.toLowerCase().includes(q) ||
+             p.dept.toLowerCase().includes(q);
+    }).slice(0, 20);
+    renderDd(results);
+  } else {
+    // fallback: ยังไม่ได้โหลด → เรียก API (debounce 500ms)
+    _st = setTimeout(function(){ doSrch(v); }, 500);
+  }
+}
+function trigSrch() {
+  var v = document.getElementById('srchInp').value.trim();
+  if (!v) return;
+  if (_allPersons !== null) {
+    var q = v.toLowerCase();
+    var results = _allPersons.filter(function(p) {
+      return p.id.toLowerCase().includes(q) || p.name.toLowerCase().includes(q) ||
+             p.currentPos.toLowerCase().includes(q) || p.dept.toLowerCase().includes(q);
+    }).slice(0, 20);
+    renderDd(results);
+  } else {
+    doSrch(v);
+  }
+}
+async function doSrch(q) {
+  var res = await apiGet({action:'search',q:q});
+  if (!res) return;
+  renderDd(res.results || []);
+}
+function renderDd(list) {
+  var dd = document.getElementById('srchDd');
+  dd.innerHTML = '';
+  if (!list.length) { dd.innerHTML='<div class="dd-empty">ไม่พบข้อมูลที่ตรงกัน</div>'; }
+  else list.forEach(function(p) {
+    var d = document.createElement('div'); d.className = 'dd-item';
+    d.innerHTML = '<div class="dd-av">'+p.name.charAt(0)+'</div><div style="flex:1"><div class="dd-name">'+p.name+'</div><div class="dd-sub">'+(p.dept||'')+(p.currentPos?' · '+p.currentPos:'')+'</div></div><span class="dd-id">'+(p.id||'')+'</span>';
+    d.onclick = function(){ selPerson(p); };
+    dd.appendChild(d);
+  });
+  dd.classList.add('on');
+}
+function closeDd() { document.getElementById('srchDd').classList.remove('on'); }
+function selPerson(p) {
+  _selP = p;
+  document.getElementById('srchInp').value = p.name;
+  document.getElementById('fId').value    = p.id||'';
+  document.getElementById('fName').value  = p.name||'';
+  document.getElementById('fPos').value   = p.currentPos||'';
+  document.getElementById('fDept').value  = p.dept||'';
+  var sp = document.getElementById('selPerson');
+  document.getElementById('selAv').textContent  = p.name.charAt(0);
+  document.getElementById('selName').textContent = p.name;
+  document.getElementById('selDet').textContent  = [p.currentPos,p.dept].filter(Boolean).join(' · ');
+  sp.classList.add('on'); closeDd();
+}
+function clearSel() {
+  _selP = null;
+  document.getElementById('srchInp').value = '';
+  ['fId','fName','fPos','fDept'].forEach(function(id){ document.getElementById(id).value=''; });
+  document.getElementById('selPerson').classList.remove('on');
+}
+document.addEventListener('click', function(e){ if(!e.target.closest('#srchW')) closeDd(); });
+
+// ─── SAVE ────────────────────────────────────────────────────
+// helper: วันที่ CE รูปแบบ dd/MM/yyyy ตรงกับ Utilities.formatDate ใน Apps Script
+function ceDate(d) {
+  var dd = String(d.getDate()).padStart(2,'0');
+  var mm = String(d.getMonth()+1).padStart(2,'0');
+  var yyyy = String(d.getFullYear());
+  return dd+'/'+mm+'/'+yyyy;   // "29/05/2026"
+}
+function ceTime(d) {
+  var hh = String(d.getHours()).padStart(2,'0');
+  var mi = String(d.getMinutes()).padStart(2,'0');
+  var ss = String(d.getSeconds()).padStart(2,'0');
+  return hh+':'+mi+':'+ss;
+}
+
+async function doSave() {
+  var name   = document.getElementById('fName').value.trim();
+  var target = document.getElementById('fTarget').value.trim();
+  var rec    = document.getElementById('fRec').value.trim();
+  if (!USER)   { toast('❌ กรุณาเข้าสู่ระบบก่อน','err'); return; }
+  if (!name)   { toast('⚠️ กรุณาเลือกผู้สมัครจากฐานข้อมูล','warn'); return; }
+  if (!target) { toast('⚠️ กรุณาระบุตำแหน่งที่ขอรับการแต่งตั้ง','warn'); return; }
+  var now = new Date();
+  var payload = {
+    action:'save',
+    personId: document.getElementById('fId').value,
+    personName: name,
+    currentPos: document.getElementById('fPos').value,
+    dept: document.getElementById('fDept').value,
+    targetPos: target,
+    supporter1: document.getElementById('fSup').value,
+    note: document.getElementById('fNote').value,
+    recorder: rec,
+    recorderUsername: USER.username,
+    date: ceDate(now),       // "29/05/2026" — CE ตรงกับ Apps Script Utilities.formatDate
+    time: ceTime(now),       // "09:30:00"
+    timestamp: now.toISOString()
+  };
+  var btn = document.getElementById('btnSave');
+  btn.disabled=true; btn.textContent='⏳ กำลังบันทึก...';
+  var res = await apiPost(payload);
+  btn.disabled=false; btn.innerHTML='💾 บันทึกความสมัครใจ';
+  if (res && res.status==='ok') { toast('✅ บันทึกข้อมูลเรียบร้อยแล้ว'); resetForm(); }
+  else toast('❌ '+(res&&res.message?res.message:'เกิดข้อผิดพลาด'),'err');
+}
+function resetForm() {
+  clearSel();
+  ['fTarget','fSup','fNote'].forEach(function(id){ document.getElementById(id).value=''; });
+}
+
+// ─── RECORDS ─────────────────────────────────────────────────
+async function loadRecs() {
+  var res = await apiGet({action:'list'});
+  if (!res) return;
+  RECS = res.records || [];
+  buildPosTags(RECS);
+  renderRecs(filterByPos(RECS));
+  updateStats(RECS, res.totalPersons||0);
+}
+function renderRecs(list) {
+  var tb = document.getElementById('tblBody');
+  if (!list.length) { tb.innerHTML='<tr><td colspan="9"><div class="empty"><div class="ei">📂</div><p>ไม่มีข้อมูล</p></div></td></tr>'; return; }
+  tb.innerHTML = list.map(function(r,i){ return '<tr><td>'+(i+1)+'</td><td style="white-space:nowrap"><b>'+(r.date||'-')+'</b><br><small style="color:var(--g400)">'+(r.time||'')+'</small></td><td>'+(r.personId||'-')+'</td><td><b>'+(r.personName||'-')+'</b></td><td style="font-size:12px;color:var(--g600)">'+(r.currentPos||'-')+'</td><td style="color:var(--navy3);font-weight:600">'+(r.targetPos||'-')+'</td><td style="font-size:12px">'+(r.supporter1||'-')+'</td><td style="font-size:12px">'+(r.recorder||'-')+'</td><td style="font-size:12px;color:var(--g600);max-width:140px">'+(r.note||'')+'</td></tr>'; }).join('');
+}
+function filterByPos(list) { return POS_FILTER ? list.filter(function(r){ return r.targetPos===POS_FILTER; }) : list; }
+function filterRec(q) {
+  q = q.toLowerCase();
+  var f = RECS.filter(function(r){ return [r.personName,r.personId,r.targetPos,r.recorder].some(function(v){ return (v||'').toLowerCase().includes(q); }); });
+  renderRecs(filterByPos(f));
+}
+function buildPosTags(list) {
+  var pos = [...new Set(list.map(function(r){ return r.targetPos; }).filter(Boolean))];
+  var c = document.getElementById('posTags');
+  c.innerHTML = '<span class="ptag on" onclick="filterPos(this,\'\')">ทั้งหมด ('+list.length+')</span>';
+  pos.forEach(function(p){ var cnt=list.filter(function(r){return r.targetPos===p;}).length; var s=document.createElement('span'); s.className='ptag'; s.textContent=p+' ('+cnt+')'; s.onclick=function(){filterPos(this,p);}; c.appendChild(s); });
+}
+function filterPos(el, pos) {
+  document.querySelectorAll('.ptag').forEach(function(t){ t.classList.remove('on'); });
+  el.classList.add('on'); POS_FILTER=pos;
+  renderRecs(filterByPos(RECS));
+}
+
+// ─── DASHBOARD ───────────────────────────────────────────────
+async function loadDash() { if(!RECS.length) await loadRecs(); renderChart(RECS); }
+
+// normalize วันที่ทุกรูปแบบ → "dd/MM/yyyy" ค.ศ.
+// รองรับ "29/5/2569" (พ.ศ.), "29/05/2026" (ค.ศ.) ทั้งคู่
+function normalizeDate(dateStr) {
+  if (!dateStr) return '';
+  var parts = String(dateStr).split('/');
+  if (parts.length !== 3) return String(dateStr);
+  var d = parseInt(parts[0]) || 0;
+  var m = parseInt(parts[1]) || 0;
+  var y = parseInt(parts[2]) || 0;
+  if (y > 2500) y = y - 543;   // พ.ศ. → ค.ศ.
+  return String(d).padStart(2,'0') + '/' + String(m).padStart(2,'0') + '/' + String(y);
+}
+
+function updateStats(recs, persons) {
+  var today = ceDate(new Date());   // "29/05/2026" ค.ศ.
+  document.getElementById('stTotal').textContent  = recs.length;
+  document.getElementById('stPos').textContent    = new Set(recs.map(function(r){return r.targetPos;})).size;
+  document.getElementById('stToday').textContent  = recs.filter(function(r){
+    return normalizeDate(r.date) === today;   // normalize ทั้งสอง format ให้ตรงกันก่อน compare
+  }).length;
+  document.getElementById('stPers').textContent   = persons;
+}
+function renderChart(recs) {
+  var byPos = {};
+  recs.forEach(function(r){ if(r.targetPos) byPos[r.targetPos]=(byPos[r.targetPos]||0)+1; });
+  var sorted = Object.entries(byPos).sort(function(a,b){return b[1]-a[1];});
+  var max = sorted[0] ? sorted[0][1] : 1;
+  if (!sorted.length) { document.getElementById('posChart').innerHTML='<div class="empty"><div class="ei">📊</div><p>ยังไม่มีข้อมูล</p></div>'; return; }
+  document.getElementById('posChart').innerHTML = sorted.map(function(pv){ return '<div class="bar-row"><div class="bar-label"><span>'+pv[0]+'</span><span>'+pv[1]+' คน</span></div><div class="bar-track"><div class="bar-fill" style="width:'+(pv[1]/max*100)+'%"></div></div></div>'; }).join('');
+}
+
+// ─── UTILITY ─────────────────────────────────────────────────
+function loading(v) { document.getElementById('ldOv').classList.toggle('on',v); }
+function toast(msg, type) {
+  var c = document.getElementById('toasts');
+  var d = document.createElement('div');
+  d.className = 'toast' + (type==='err'?' err':type==='warn'?' warn':'');
+  d.innerHTML = '<span>'+(type==='err'?'❌':type==='warn'?'⚠️':'✅')+'</span><span class="toast-msg">'+msg+'</span>';
+  c.appendChild(d); setTimeout(function(){ d.remove(); }, 4200);
+}
+</script>
+</body>
+</html>
